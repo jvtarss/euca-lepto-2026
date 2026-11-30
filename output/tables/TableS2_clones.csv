@@ -1,0 +1,21 @@
+"Pigment","Infest","Time","Ratio_VS062_VS058","Lower","Upper","P"
+"Chla","Control","15 hai",1.27,1.01,1.6,0.0381
+"Chla","Infested","15 hai",1.06,0.85,1.34,0.579
+"Chla","Control","96 hai",1.27,1.01,1.6,0.0413
+"Chla","Infested","96 hai",0.77,0.61,0.96,0.0243
+"Chlb","Control","15 hai",1.81,1.27,2.58,0.00191
+"Chlb","Infested","15 hai",1.4,0.98,2,0.0618
+"Chlb","Control","96 hai",1.59,1.11,2.27,0.0123
+"Chlb","Infested","96 hai",0.98,0.68,1.4,0.898
+"Carot","Control","15 hai",1.62,1.25,2.08,0.000505
+"Carot","Infested","15 hai",1.23,0.95,1.58,0.108
+"Carot","Control","96 hai",1.41,1.1,1.81,0.00927
+"Carot","Infested","96 hai",0.87,0.68,1.12,0.273
+"Antoc","Control","15 hai",2.39,1.4,4.07,0.0023
+"Antoc","Infested","15 hai",1.55,0.91,2.64,0.107
+"Antoc","Control","96 hai",1.66,0.98,2.84,0.0612
+"Antoc","Infested","96 hai",1.14,0.67,1.95,0.616
+"ChlT","Control","15 hai",1.47,1.15,1.87,0.0029
+"ChlT","Infested","15 hai",1.17,0.92,1.5,0.186
+"ChlT","Control","96 hai",1.39,1.09,1.77,0.0092
+"ChlT","Infested","96 hai",0.83,0.65,1.05,0.119

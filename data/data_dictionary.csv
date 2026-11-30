@@ -1,0 +1,13 @@
+file,column,description,unit_or_values
+pos-adaptacao.txt,Genotipo,Clone and treatment,"Susceptivel = clone VS058; Ressistente = clone VS062; Infestado = infested; Não Infestado = uninfested control"
+pos-adaptacao.txt,Coleta,Sampling time after start of exposure to L. invasa,"15h, 96h"
+pos-adaptacao.txt,Chla,Chlorophyll a,relative units
+pos-adaptacao.txt,Chlb,Chlorophyll b,relative units
+pos-adaptacao.txt,Antoc,Anthocyanins (acetone:Tris extract; Sims and Gamon 2002 eq. 3),relative units
+pos-adaptacao.txt,Carot,Carotenoids,relative units
+100mg_1,5ml.txt / 200mg_2ml.txt,Extracao,Tissue mass and buffer volume,"100mg_1,5ml = 100 mg in 1.5 mL; 200mg_2ml = 200 mg in 2 mL"
+100mg_1,5ml.txt / 200mg_2ml.txt,Tempo,Centrifugation time,"5min, 30min, 1h (60 min)"
+100mg_1,5ml.txt / 200mg_2ml.txt,Concentracao,Supernatant volume read in the microplate well,"50, 100, 200 µL"
+100mg_1,5ml.txt / 200mg_2ml.txt,Rep,Replicate within condition,1–8
+100mg_1,5ml.txt / 200mg_2ml.txt,Amostras,Sample identifier,integer
+100mg_1,5ml.txt / 200mg_2ml.txt,Chla; Chlb; Antoc; Carot,As in pos-adaptacao.txt,relative units

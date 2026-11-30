@@ -1,0 +1,7 @@
+.RData
+.Rhistory
+.Rproj.user/
+analysis/*_files/
+analysis/*_cache/
+~$*
+*.tmp

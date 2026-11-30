@@ -1,0 +1,100 @@
+Genotipo	Coleta	Chla	Chlb	Antoc	Carot					
+Susceptivel NÆo Infestado	15h	1051.09	494.63	935.04	24870.40					
+Susceptivel NÆo Infestado	15h	984.65	458.82	920.95	23712.91					
+Susceptivel NÆo Infestado	15h	820.29	413.29	692.80	19107.06					
+Susceptivel NÆo Infestado	15h	961.26	638.92	1534.29	25493.60					
+Susceptivel NÆo Infestado	15h	885.54	559.86	1483.41	22427.49					
+Susceptivel NÆo Infestado	96h	924.00	506.36	1059.43	22480.58					
+Susceptivel NÆo Infestado	96h	1145.76	666.22	1376.23	28620.15					
+Susceptivel NÆo Infestado	96h	1012.49	634.12	1588.05	25206.85					
+Susceptivel NÆo Infestado	96h	788.82	324.64	680.55	17373.99					
+Susceptivel NÆo Infestado	96h	1032.75	673.24	1982.48	29198.64					
+Susceptivel Infestado	15h	768.18	330.91	630.23	16639.25					
+Susceptivel Infestado	15h	941.72	649.17	1698.02	26042.69					
+Susceptivel Infestado	15h	668.47	463.52	1270.14	15603.36					
+Susceptivel Infestado	15h	768.43	337.31	584.60	19480.35					
+Susceptivel Infestado	15h	816.86	341.66	852.65	19019.99					
+Susceptivel Infestado	96h	1136.90	303.76	432.37	23598.20					
+Susceptivel Infestado	96h	1447.49	939.57	2657.41	39136.89					
+Susceptivel Infestado	96h	1375.19	747.53	1520.60	32416.14					
+Susceptivel Infestado	96h	1401.19	774.04	1721.02	33314.06					
+Susceptivel Infestado	96h	1283.00	566.25	841.37	32020.17					
+Ressistente NÆo Infestado	15h	977.98	823.38	2431.28	34220.84					
+Ressistente NÆo Infestado	15h	1301.99	1244.31	4057.77	44402.34					
+Ressistente NÆo Infestado	15h	1072.29	598.44	1302.42	28317.11					
+Ressistente NÆo Infestado	15h	1549.12	1450.87	4617.52	52906.15					
+Ressistente NÆo Infestado	15h	1151.08	728.56	1767.92	31135.90					
+Ressistente NÆo Infestado	96h	1026.94	1005.79	2951.53	32771.69					
+Ressistente NÆo Infestado	96h	930.47	642.04	1751.19	25867.56					
+Ressistente NÆo Infestado	96h	2080.57	1140.97	2180.77	53583.82					
+Ressistente NÆo Infestado	96h	1685.85	897.95	1636.51	38791.48					
+Ressistente NÆo Infestado	96h	859.38	720.99	2160.11	25981.22					
+Ressistente Infestado	15h	800.25	491.02	1024.24	20262.23					
+Ressistente Infestado	15h	914.15	622.12	1520.34	25376.64					
+Ressistente Infestado	15h	915.72	585.44	1486.43	24530.11					
+Ressistente Infestado	15h	773.40	571.18	1560.97	22838.01					
+Ressistente Infestado	15h	802.27	611.35	1654.28	24211.88					
+Ressistente Infestado	96h	989.49	603.72	1397.26	27055.49					
+Ressistente Infestado	96h	1050.41	546.79	1191.88	27334.15					
+Ressistente Infestado	96h	1129.12	677.07	1517.29	31659.66					
+Ressistente Infestado	96h	906.71	581.93	1375.65	24569.68					
+Ressistente Infestado	96h	1014.15	641.75	1413.42	27797.61					
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										
+										

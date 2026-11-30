@@ -1,0 +1,326 @@
+---
+title: "Leaf pigments in Eucalyptus clones infested by Leptocybe invasa"
+output:
+  html_document:
+    toc: true
+    df_print: kable
+---
+
+```{r setup, include=FALSE}
+knitr::opts_knit$set(root.dir = normalizePath(".."))
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, fig.width = 8, fig.height = 5)
+```
+
+```{r packages}
+library(car)
+library(emmeans)
+library(ggplot2)
+options(contrasts = c("contr.sum", "contr.poly"))
+for (p in c("output/tables", "output/figures")) dir.create(p, recursive = TRUE, showWarnings = FALSE)
+pig <- c("Chla", "Chlb", "Carot", "Antoc")
+lab <- c(Chla = "Chlorophyll a", Chlb = "Chlorophyll b", Carot = "Carotenoids", Antoc = "Anthocyanins")
+pal <- c("Chlorophyll a" = "#6aaa64", "Chlorophyll b" = "#b9cc5c", "Carotenoids" = "#f2b24c", "Anthocyanins" = "#c47b9c")
+th <- theme_classic(base_size = 18, base_family = "Arial") +
+  theme(strip.background = element_blank(), strip.text = element_text(face = "bold", size = 18),
+        axis.text = element_text(colour = "grey15"), legend.position = "top",
+        panel.grid.major.y = element_line(colour = "grey92", linewidth = 0.4))
+clone_lab <- labeller(Clone = c(VS058 = "VS058 (susceptible)", VS062 = "VS062 (resistant)"))
+save_tiff <- function(f, w, h) ggsave(f, width = w, height = h, dpi = 600, device = ragg::agg_tiff, compression = "lzw")
+```
+
+# Data
+
+Accented and µ characters are matched by byte-safe patterns, so file encoding does not matter.
+
+```{r read}
+rd <- function(f) {
+  x <- readLines(f, warn = FALSE)
+  x <- if (all(validUTF8(x))) enc2utf8(x) else iconv(x, "latin1", "UTF-8", sub = "")
+  x <- x[nzchar(gsub("[[:space:]]", "", x))]
+  out <- read.delim(text = x, stringsAsFactors = FALSE)
+  out[rowSums(!is.na(out[sapply(out, is.numeric)])) > 0, , drop = FALSE]
+}
+d <- rd("data/raw/pos-adaptacao.txt")
+g <- d$Genotipo
+d$Clone  <- factor(ifelse(grepl("^Sus", g, useBytes = TRUE), "VS058", "VS062"), c("VS058", "VS062"))
+d$Infest <- factor(ifelse(grepl("^[A-Za-z]+ N", g, useBytes = TRUE), "Control", "Infested"), c("Control", "Infested"))
+d$Time   <- factor(paste(gsub("[^0-9]", "", d$Coleta), "hai"), c("15 hai", "96 hai"))
+d$ChlT   <- d$Chla + d$Chlb
+d$CarChl <- d$Carot / d$ChlT
+stopifnot(!anyNA(d[, c("Clone", "Infest", "Time", pig)]))
+nrow(d)
+table(d$Clone, d$Infest, d$Time)
+
+opt <- rbind(rd("data/raw/100mg_1,5ml.txt"), rd("data/raw/200mg_2ml.txt"))
+opt$Mass   <- factor(ifelse(grepl("^100", opt$Extracao), "100 mg / 1.5 mL", "200 mg / 2 mL"))
+opt$Volume <- factor(as.numeric(gsub("[^0-9]", "", opt$Concentracao)), c(50, 100, 200))
+opt$Centr  <- factor(c("5min" = 5, "30min" = 30, "1h" = 60)[opt$Tempo], c(5, 30, 60))
+table(opt$Mass, opt$Volume, opt$Centr)
+```
+
+# Main experiment
+
+## Descriptive statistics
+
+```{r descr}
+grp <- interaction(d$Clone, d$Infest, d$Time, sep = " | ")
+desc <- do.call(rbind, lapply(c(pig, "ChlT"), function(v) {
+  data.frame(Pigment = v, Group = levels(grp),
+             n = as.vector(tapply(d[[v]], grp, length)),
+             Mean = as.vector(tapply(d[[v]], grp, mean)),
+             SD = as.vector(tapply(d[[v]], grp, sd)),
+             CV = as.vector(100 * tapply(d[[v]], grp, sd) / tapply(d[[v]], grp, mean)))
+}))
+write.csv(desc, "output/tables/descriptives.csv", row.names = FALSE)
+desc
+```
+
+## Three-way ANOVA on log scale (Table 1)
+
+```{r anova}
+fit <- function(v) lm(as.formula(paste0("log(", v, ") ~ Clone * Infest * Time")), data = d)
+models <- setNames(lapply(c(pig, "ChlT", "CarChl"), fit), c(pig, "ChlT", "CarChl"))
+
+assump <- t(sapply(models, function(m) c(
+  Shapiro_P = shapiro.test(residuals(m))$p.value,
+  Levene_P  = leveneTest(residuals(m) ~ interaction(Clone, Infest, Time), data = model.frame(m))[1, "Pr(>F)"])))
+round(assump, 3)
+
+tab1 <- sapply(models, function(m) { a <- Anova(m, type = 3); setNames(a[2:8, "Pr(>F)"], rownames(a)[2:8]) })
+write.csv(round(tab1, 4), "output/tables/Table1_anova.csv")
+round(tab1, 4)
+```
+
+Raw-scale residuals for comparison (justifies the log transformation):
+
+```{r raw}
+sapply(c(pig, "ChlT"), function(v)
+  shapiro.test(residuals(lm(as.formula(paste(v, "~ Clone * Infest * Time")), data = d)))$p.value)
+```
+
+## Planned contrasts: infested vs control (Table 2)
+
+Ratios of geometric means (infested/control) with 95% CI; Holm adjustment over the four contrasts of each pigment.
+
+```{r contrasts}
+ratio_tab <- function(m, spec, by) {
+  e <- emmeans(update(ref_grid(m), tran = "log"), spec, by = by, type = "response")
+  s <- as.data.frame(summary(contrast(e, "revpairwise"), infer = TRUE, adjust = "none"))
+  names(s)[names(s) %in% c("ratio", "estimate")] <- "ratio"
+  s
+}
+tab2 <- do.call(rbind, lapply(c(pig, "ChlT", "CarChl"), function(v) {
+  s <- ratio_tab(models[[v]], ~ Infest, c("Clone", "Time"))
+  data.frame(Pigment = v, Clone = s$Clone, Time = s$Time, Ratio = s$ratio,
+             Lower = s$lower.CL, Upper = s$upper.CL, P = s$p.value,
+             P_Holm = p.adjust(s$p.value, "holm"),
+             Change_pct = 100 * (s$ratio - 1))
+}))
+write.csv(tab2, "output/tables/Table2_contrasts.csv", row.names = FALSE)
+transform(tab2, Ratio = round(Ratio, 2), Lower = round(Lower, 2), Upper = round(Upper, 2),
+          P = signif(P, 3), P_Holm = signif(P_Holm, 3), Change_pct = round(Change_pct))
+```
+
+## Other contrasts
+
+Table S2. Constitutive and between-clone differences (VS062/VS058) within each treatment and time:
+
+```{r clones}
+clone_tab <- do.call(rbind, lapply(c(pig, "ChlT"), function(v) {
+  s <- ratio_tab(models[[v]], ~ Clone, c("Infest", "Time"))
+  data.frame(Pigment = v, Infest = s$Infest, Time = s$Time, Ratio_VS062_VS058 = round(s$ratio, 2),
+             Lower = round(s$lower.CL, 2), Upper = round(s$upper.CL, 2), P = signif(s$p.value, 3))
+}))
+write.csv(clone_tab, "output/tables/TableS2_clones.csv", row.names = FALSE)
+clone_tab
+```
+
+Table S3. Change between sampling times (96/15 hai) within clone and treatment. Samples are treated as independent, which is conservative if the same plants were sampled twice.
+
+```{r times}
+time_tab <- do.call(rbind, lapply(c(pig, "ChlT"), function(v) {
+  s <- ratio_tab(models[[v]], ~ Time, c("Clone", "Infest"))
+  data.frame(Pigment = v, Clone = s$Clone, Infest = s$Infest, Ratio_96_15 = round(s$ratio, 2),
+             Lower = round(s$lower.CL, 2), Upper = round(s$upper.CL, 2), P = signif(s$p.value, 3))
+}))
+write.csv(time_tab, "output/tables/TableS3_times.csv", row.names = FALSE)
+time_tab
+```
+
+## Pigment covariation (Figure S2)
+
+```{r pca}
+round(cor(d[, c(pig, "ChlT")]), 3)
+pca <- prcomp(log(d[, pig]), scale. = TRUE)
+summary(pca)$importance
+round(pca$rotation[, 1:2], 2)
+sc <- data.frame(d[, c("Clone", "Infest", "Time")], pca$x[, 1:2])
+ve <- round(100 * summary(pca)$importance[2, 1:2])
+ggplot(sc, aes(PC1, PC2, colour = Infest, shape = Time)) +
+  geom_point(size = 3.5) +
+  facet_wrap(~ Clone, labeller = clone_lab) +
+  scale_colour_manual(values = c(Control = "#6aaa64", Infested = "#d9822b")) +
+  labs(x = paste0("PC1 (", ve[1], "%)"), y = paste0("PC2 (", ve[2], "%)"), colour = NULL, shape = NULL) +
+  th
+save_tiff("output/figures/FigS2_pca.tiff", 9, 4.5)
+```
+
+## Figure 2
+
+Individual values, mean ± SD, in relative units.
+
+```{r figs, fig.width = 8.5, fig.height = 11}
+long <- do.call(rbind, lapply(pig, function(v)
+  data.frame(d[, c("Clone", "Infest", "Time")], Pigment = lab[v], Value = d[[v]])))
+long$Pigment <- factor(long$Pigment, lab)
+sm <- aggregate(Value ~ Clone + Infest + Time + Pigment, long, function(x) c(m = mean(x), s = sd(x)))
+sm <- data.frame(sm[, 1:4], Mean = sm$Value[, "m"], SD = sm$Value[, "s"])
+pd <- position_dodge(0.6)
+
+ggplot(long, aes(Time, Value, group = Infest)) +
+  geom_col(data = sm, aes(y = Mean, fill = Pigment, alpha = Infest), position = pd, width = 0.55,
+           colour = "grey25", linewidth = 0.35) +
+  geom_errorbar(data = sm, aes(y = Mean, ymin = Mean - SD, ymax = Mean + SD), position = pd,
+                width = 0.15, linewidth = 0.5, colour = "grey20") +
+  geom_point(aes(colour = Infest), position = position_jitterdodge(jitter.width = 0.12, dodge.width = 0.6, seed = 1),
+             shape = 21, size = 2.2, fill = "white", stroke = 0.6) +
+  scale_colour_manual(values = c(Control = "grey20", Infested = "grey20"), guide = "none") +
+  facet_grid(Pigment ~ Clone, scales = "free_y", labeller = clone_lab) +
+  scale_fill_manual(values = pal, guide = "none") +
+  scale_alpha_manual(values = c(Control = 0.4, Infested = 1), name = NULL,
+                     guide = guide_legend(override.aes = list(fill = "grey45"))) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.06))) +
+  labs(x = NULL, y = "Content (relative units)") +
+  th
+save_tiff("output/figures/Fig2_pigments.tiff", 8.5, 11)
+```
+
+Figure 3. Effect sizes (Table 2 as a figure):
+
+```{r forest, fig.width = 10, fig.height = 6.5}
+fp <- tab2[tab2$Pigment %in% pig, ]
+fp$Pigment <- factor(lab[fp$Pigment], rev(lab))
+fp$Sig <- factor(ifelse(fp$P_Holm < 0.05, "Holm P < 0.05", ifelse(fp$P < 0.05, "P < 0.05", "n.s.")),
+                 c("Holm P < 0.05", "P < 0.05", "n.s."))
+ggplot(fp, aes(Ratio, Pigment, colour = Pigment)) +
+  geom_vline(xintercept = 1, linetype = 2, colour = "grey40") +
+  geom_errorbarh(aes(xmin = Lower, xmax = Upper), height = 0.25, linewidth = 1) +
+  geom_point(aes(shape = Sig), size = 4.5, stroke = 1.3, fill = "white") +
+  facet_grid(Time ~ Clone, labeller = clone_lab) +
+  scale_x_log10(breaks = c(0.5, 0.7, 1, 1.4, 2)) +
+  scale_colour_manual(values = pal, guide = "none") +
+  scale_shape_manual(values = c("Holm P < 0.05" = 16, "P < 0.05" = 21, "n.s." = 4), name = NULL, drop = FALSE) +
+  labs(x = "Infested / control (ratio, 95% CI)", y = NULL) +
+  th + theme(panel.grid.major.y = element_blank(), panel.border = element_rect(fill = NA, colour = "grey70"))
+save_tiff("output/figures/Fig3_ratios.tiff", 10, 6.5)
+```
+
+# Protocol repeatability (Table S1, Figure S1)
+
+```{r opt_table}
+og <- interaction(opt$Mass, opt$Volume, opt$Centr, sep = " | ", lex.order = TRUE)
+tabS1 <- do.call(rbind, lapply(pig, function(v) data.frame(
+  Pigment = v, Condition = levels(og),
+  n = as.vector(tapply(opt[[v]], og, length)),
+  Mean = round(as.vector(tapply(opt[[v]], og, mean)), 1),
+  CV = round(as.vector(100 * tapply(opt[[v]], og, sd) / tapply(opt[[v]], og, mean)), 1),
+  Min = round(as.vector(tapply(opt[[v]], og, min)), 1))))
+write.csv(tabS1, "output/tables/TableS1_repeatability.csv", row.names = FALSE)
+tabS1
+```
+
+Values below 5 r.u. (out of quantification range):
+
+```{r opt_neg}
+low <- opt[apply(opt[, pig] < 5, 1, any), c("Mass", "Centr", "Volume", "Rep", pig)]
+nrow(low)
+low
+```
+
+Recovery with 200 mg / 2 mL relative to 100 mg / 1.5 mL (pooled over centrifugation times):
+
+```{r opt_ratio}
+mv <- aggregate(opt[, pig], opt[, c("Mass", "Volume")], mean)
+r <- mv[mv$Mass == "200 mg / 2 mL", pig] / mv[mv$Mass == "100 mg / 1.5 mL", pig]
+data.frame(Volume = levels(opt$Volume), round(r, 2))
+```
+
+Dependence of calculated values on reading volume (100 mg / 1.5 mL):
+
+```{r opt_ab}
+o1 <- opt[opt$Mass == "100 mg / 1.5 mL" & opt$Chlb > 5, ]
+round(tapply(o1$Chla / o1$Chlb, o1$Volume, median), 2)
+```
+
+```{r opt_figs, fig.height = 7}
+ol <- do.call(rbind, lapply(pig, function(v)
+  data.frame(opt[, c("Mass", "Volume", "Centr")], Pigment = lab[v], Value = opt[[v]])))
+ol$Pigment <- factor(ol$Pigment, lab)
+osm <- aggregate(Value ~ Mass + Volume + Centr + Pigment, ol, function(x) c(m = mean(x), s = sd(x)))
+osm <- data.frame(osm[, 1:4], Mean = osm$Value[, "m"], SD = osm$Value[, "s"])
+ggplot(osm, aes(Centr, Mean, colour = Volume, group = Volume)) +
+  geom_point(position = position_dodge(0.5), size = 2) +
+  geom_errorbar(aes(ymin = Mean - SD, ymax = Mean + SD), position = position_dodge(0.5), width = 0.2) +
+  facet_grid(Pigment ~ Mass, scales = "free_y") +
+  scale_colour_grey(start = 0.1, end = 0.65) +
+  labs(x = "Centrifugation time (min)", y = "Content (relative units)", colour = "Reading volume (\u00b5L)") +
+  th
+save_tiff("output/figures/FigS1_protocol.tiff", 9, 11)
+```
+
+# Supplementary Tables S1–S3 (formatted as in the manuscript)
+
+```{r supp}
+fmt_ci <- function(r, l, u) sprintf("%.2f (%.2f–%.2f)", r, l, u)
+fmt_p <- function(p) ifelse(p < 0.001, "< 0.001", sprintf("%.3f", p))
+pl <- c(Chla = "Chl a", Chlb = "Chl b", Carot = "Carotenoids", Antoc = "Anthocyanins")
+
+mv <- aggregate(opt[, pig], opt[, c("Mass", "Volume")], mean)
+cvr <- aggregate(opt[, pig], opt[, c("Mass", "Volume", "Centr")], function(x) 100 * sd(x) / mean(x))
+rng <- function(v, m, vol) {
+  x <- cvr[cvr$Mass == m & cvr$Volume == vol, v]
+  sprintf("%s (%d–%d)", format(round(mv[mv$Mass == m & mv$Volume == vol, v]), big.mark = " "),
+          round(min(x)), round(max(x)))
+}
+S1 <- do.call(rbind, lapply(seq_len(nrow(mv)), function(i) {
+  m <- mv$Mass[i]; vol <- mv$Volume[i]
+  data.frame(Extraction = m, `Volume (µL)` = vol, `Chl a` = rng("Chla", m, vol), `Chl b` = rng("Chlb", m, vol),
+             Carotenoids = rng("Carot", m, vol), Anthocyanins = rng("Antoc", m, vol), check.names = FALSE)
+}))
+
+S2 <- clone_tab[clone_tab$Pigment %in% pig, ]
+S2 <- data.frame(Pigment = pl[S2$Pigment], Treatment = S2$Infest, Time = S2$Time,
+                 `Ratio (95% CI)` = fmt_ci(S2$Ratio_VS062_VS058, S2$Lower, S2$Upper), P = fmt_p(S2$P), check.names = FALSE)
+S2 <- S2[order(match(S2$Pigment, pl), S2$Treatment, S2$Time), ]
+
+S3 <- time_tab[time_tab$Pigment %in% pig, ]
+S3 <- data.frame(Pigment = pl[S3$Pigment], Clone = S3$Clone, Treatment = S3$Infest,
+                 `Ratio (95% CI)` = fmt_ci(S3$Ratio_96_15, S3$Lower, S3$Upper), P = fmt_p(S3$P), check.names = FALSE)
+S3 <- S3[order(match(S3$Pigment, pl), S3$Clone, S3$Treatment), ]
+
+titles <- c(
+  S1 = "Table S1. Repeatability of pigment quantification in leaves of Eucalyptus clone VS058. Means (relative units) over three centrifugation times, with the range of CV (%) among times in parentheses (n = 8 per condition).",
+  S2 = "Table S2. Differences between clones (ratio of geometric means VS062/VS058, 95% CI) within each treatment and sampling time (n = 5).",
+  S3 = "Table S3. Change between sampling times (ratio of geometric means 96/15 hai, 95% CI) within each clone and treatment (n = 5).")
+sheets <- list(S1 = S1, S2 = S2, S3 = S3)
+
+dir.create("output/supplementary", recursive = TRUE, showWarnings = FALSE)
+if (requireNamespace("openxlsx", quietly = TRUE)) {
+  wb <- openxlsx::createWorkbook()
+  for (k in names(sheets)) {
+    sh <- paste0("Table ", k)
+    openxlsx::addWorksheet(wb, sh)
+    openxlsx::writeData(wb, sh, titles[[k]], startRow = 1)
+    openxlsx::addStyle(wb, sh, openxlsx::createStyle(textDecoration = "bold", wrapText = FALSE), rows = 1, cols = 1)
+    openxlsx::writeData(wb, sh, sheets[[k]], startRow = 3,
+                        headerStyle = openxlsx::createStyle(textDecoration = "bold", border = "bottom"))
+    openxlsx::setColWidths(wb, sh, cols = seq_along(sheets[[k]]), widths = "auto")
+  }
+  openxlsx::saveWorkbook(wb, "output/supplementary/Supplementary_Tables_S1-S3.xlsx", overwrite = TRUE)
+}
+S1; S2; S3
+```
+
+```{r session}
+sessionInfo()
+```
