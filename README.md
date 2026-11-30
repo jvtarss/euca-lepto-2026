@@ -29,8 +29,6 @@ rmarkdown::render("analysis/analise_pigmentos.Rmd")
 All outputs are written to `output/`. Raw data files are read as provided and never modified. Versions used for the article are listed at the end of the rendered report (`sessionInfo()`).
 
 
-Code: MIT (see `LICENSE`). Data: CC BY 4.0 (see `data/LICENSE`).
-
 ## Citation
 
 See `CITATION.cff`, or cite the archived version: [Zenodo DOI].
