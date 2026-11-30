@@ -1,6 +1,6 @@
 # Leaf pigment responses to *Leptocybe invasa* oviposition in *Eucalyptus* clones
 
-Data and R code for the paper: "Contrasting leaf pigment responses to Leptocybe invasa oviposition in resistant and susceptible Eucalyptus hybrid clones".
+Data and R code for the paper: **"Contrasting leaf pigment responses to Leptocybe invasa oviposition in resistant and susceptible Eucalyptus hybrid clones".**
 
 Chlorophyll a, chlorophyll b, carotenoids and anthocyanins were quantified in leaves of two *E. tereticornis* × *E. camaldulensis* clones (VS058, susceptible; VS062, resistant), uninfested or infested by *L. invasa*, at 15 and 96 h after infestation. A preliminary assay tested the repeatability of the extraction protocol.
 
